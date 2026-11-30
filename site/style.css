@@ -1,0 +1,68 @@
+:root {
+  color-scheme: light;
+  --ink: #171717;
+  --muted: #737373;
+  --line: #e8e8e8;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: #fff;
+  color: var(--ink);
+  font: 15px/1.55 -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+main { max-width: 760px; margin: 0 auto; padding: max(30px, env(safe-area-inset-top)) 28px max(32px, env(safe-area-inset-bottom)); }
+button, input { font: inherit; color: inherit; }
+button { border: 0; padding: 0; background: transparent; cursor: pointer; }
+button:hover, a:hover, summary:hover { color: #111; }
+button:focus-visible, a:focus-visible, summary:focus-visible, .date-label:focus-within { outline: 2px solid #737373; outline-offset: 4px; }
+.datebar { display: flex; align-items: center; justify-content: space-between; max-width: 360px; margin: 0 auto; gap: 10px; }
+.datebar button { width: 44px; height: 44px; display: grid; place-items: center; flex-shrink: 0; color: #555; }
+.datebar svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.date-label { position: relative; text-align: center; font-size: 22px; font-weight: 650; letter-spacing: -.7px; cursor: pointer; }
+.date-label input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.date-label input::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: auto; height: auto; cursor: pointer; }
+.date-meta { display: flex; justify-content: center; align-items: center; gap: 12px; color: var(--muted); font-size: 12px; margin-top: 3px; }
+.date-meta button { text-decoration: underline; text-underline-offset: 3px; }
+#status { margin: 14px 0 0; color: var(--muted); font-size: 12px; text-align: center; overflow-wrap: anywhere; }
+#status:empty, #copied:empty { display: none; }
+.columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; margin-top: 38px; }
+.panel { min-width: 0; }
+.sectionhead { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; border-bottom: 1px solid #cfcfcf; padding-bottom: 11px; }
+h2 { margin: 0; font-size: 17px; font-weight: 650; letter-spacing: -.4px; }
+.source { color: var(--muted); font-size: 11px; }
+.lesson { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: baseline; gap: 10px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.period, .start { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.subject { font-weight: 500; overflow-wrap: anywhere; }
+.changed { font-size: 10px; margin-left: 6px; color: var(--muted); }
+.meal { padding: 14px 0; border-bottom: 1px solid var(--line); }
+.meal h3 { margin: 0 0 8px; font-size: 12px; font-weight: 500; color: var(--muted); }
+.meal ul { margin: 0; padding: 0; list-style: none; }
+.meal li { line-height: 1.95; overflow-wrap: anywhere; }
+.meal small { display: block; color: var(--muted); margin-top: 9px; font-size: 12px; }
+.meal details { margin-top: 8px; font-size: 12px; color: var(--muted); }
+summary { cursor: pointer; width: fit-content; }
+.empty { color: var(--muted); font-size: 13px; margin: 20px 0; }
+footer { margin-top: 36px; color: var(--muted); font-size: 11px; line-height: 1.65; }
+.footrow { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+footer button, footer a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+#prefs { margin-top: 12px; }
+#prefs p { margin: 8px 0; }
+#prefs .links { display: flex; gap: 16px; flex-wrap: wrap; }
+#copied { overflow-wrap: anywhere; }
+@media (max-width: 580px) {
+  main { padding-left: 22px; padding-right: 22px; }
+  .columns { grid-template-columns: 1fr; gap: 34px; margin-top: 30px; }
+  .date-label { font-size: 20px; }
+}
+
+.columns.meal-only, .columns.timetable-only { grid-template-columns: minmax(0, 1fr); }
+[hidden] { display: none !important; }
+.teacher { display: block; font-size: 12px; font-weight: 400; color: var(--muted); }
+.display-pref { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.display-pref select { font: inherit; color: var(--ink); background: #fff; border: 1px solid var(--line); border-radius: 3px; padding: 5px 8px; }
+
+#prefs .display-pref { margin: 12px 0 8px; }
+.copy-field { display: block; font: 12px/1.5 ui-monospace, SFMono-Regular, monospace; width: 100%; border: 1px solid var(--line); border-radius: 3px; background: #fff; padding: 7px 8px; color: var(--ink); margin: 8px 0 12px; }
+#prefs button:disabled { opacity: .45; cursor: default; }

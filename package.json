@@ -1,0 +1,19 @@
+{
+  "name": "day",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test",
+    "collect:comci": "node scripts/collect-comci.mjs",
+    "collect:neis": "node scripts/collect-neis.mjs",
+    "build": "node scripts/build.mjs"
+  },
+  "optionalDependencies": {
+    "parse-comcigan": "1.7.0",
+    "cheerio": "1.2.0"
+  }
+}
