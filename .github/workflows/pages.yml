@@ -3,12 +3,6 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-  schedule:
-    # KST weekdays 07:17–18:47, every 30 minutes
-    - cron: '17,47 22-23 * * 0-4'
-    - cron: '17,47 0-9 * * 1-5'
-    # Daily early-morning refresh (including weekends)
-    - cron: '13 20 * * *'
 permissions:
   contents: read
   pages: write
@@ -24,29 +18,7 @@ jobs:
       contents: read
       pages: write
       id-token: write
-      actions: write
     steps:
-      # Attempt once a month using the daily run, including weekends.
-      # GitHub does not guarantee this resets the inactivity timer.
-      - name: Refresh workflow registration
-        if: github.event_name == 'schedule' && github.event.schedule == '13 20 * * *' && !github.event.repository.private
-        continue-on-error: true
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TZ: Asia/Seoul
-        run: |
-          if [[ "$(date +%d)" != "01" ]]; then
-            exit 0
-          fi
-          for attempt in 1 2 3; do
-            if gh workflow enable pages.yml --repo "$GITHUB_REPOSITORY"; then
-              exit 0
-            fi
-            if [[ "$attempt" -lt 3 ]]; then
-              sleep "$((attempt * 5))"
-            fi
-          done
-          exit 1
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
