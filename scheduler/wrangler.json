@@ -1,0 +1,17 @@
+{
+  "name": "day-scheduler",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-02",
+  "workers_dev": false,
+  "preview_urls": false,
+  "triggers": {
+    "crons": [
+      "17,47 22-23 * * sun-thu",
+      "17,47 0-9 * * mon-fri",
+      "13 20 * * *"
+    ]
+  },
+  "observability": {
+    "enabled": true
+  }
+}

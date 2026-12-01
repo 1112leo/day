@@ -13,32 +13,47 @@
 
 자동 갱신은 외부 HTTP 스케줄러가 `workflow_dispatch`를 호출하도록 구성한다(아래 설정 참조). GitHub 자체 `schedule`을 사용하지 않으므로 예약 워크플로의 60일 미활동 자동 비활성화 정책을 피한다. 외부 스케줄러와 GitHub 실행 대기열의 지연 또는 실패는 여전히 가능하다. 실제 수집 시각을 표시하며 3시간 이상 경과하면 경고한다. 새로고침은 이미 배포된 JSON을 다시 읽을 뿐 컴시간을 직접 호출하지 않는다. 수동 갱신은 Actions에서 실행한다. GitHub Pages는 공개 배포될 수 있으므로 데이터 공개 및 컴시간 자동 수집 허용 여부를 먼저 확인한다. 컴시간 교사명은 학생용 시간표의 원본 표기 그대로 정적 JSON에 포함한다(마스킹을 복원하지 않음). 공개 Pages에서는 해당 표기가 외부에 공개될 수 있다. 나이스 대체 시간표에는 교사명이 없다.
 
-## 외부 스케줄러 설정 (cron-job.org)
+## 외부 스케줄러 설정 (Cloudflare Workers)
 
-1. [GitHub Fine-grained PAT](https://github.com/settings/personal-access-tokens/new)에서 본인 계정을 Resource owner로 선택하고, Repository access는 Only select repositories → `day`만 선택한다. Repository permissions에서 Actions를 Read and write로 지정한다(Metadata 읽기는 자동 부여). 만료일을 지정하고 만료 전에 교체한다. 토큰은 저장소나 공개 URL에 넣지 않는다.
-2. [cron-job.org Console](https://console.cron-job.org/)에서 Cronjob 두 개를 만든다. 두 작업 모두 URL은 `https://api.github.com/repos/1112leo/day/actions/workflows/pages.yml/dispatches`, HTTP method는 POST, 본문은 `{"ref":"main"}`으로 설정한다.
-3. Advanced의 HTTP headers에 다음 값을 추가한다.
+GitHub Actions의 자체 예약 대신 Cloudflare Workers Cron Triggers가 `workflow_dispatch`를 호출한다. cron-job.org는 설정이 간단하지만 HTTPS 인증서를 검증하지 않는다고 명시하므로 GitHub PAT를 직접 전달하는 용도로 권장하지 않는다.
 
-   | 이름 | 값 |
-   | --- | --- |
-   | Authorization | Bearer YOUR_GITHUB_PAT |
-   | Accept | application/vnd.github+json |
-   | Content-Type | application/json |
-   | X-GitHub-Api-Version | 2026-03-10 |
-   | User-Agent | day-scheduler |
+### 1. GitHub 토큰 발급
 
-4. 두 작업 모두 시간대를 Asia/Seoul로 설정한다. Custom 일정에서 아래와 같이 지정한다(요일 1=월요일, 5=금요일).
+[Fine-grained PAT 발급](https://github.com/settings/personal-access-tokens/new)에서 Resource owner를 본인 계정으로, Repository access를 Only select repositories → `day`로 지정한다. Repository permissions의 Actions만 Read and write로 설정한다(Metadata 읽기는 자동 부여). 만료일을 지정하고 만료 전에 교체한다. 토큰을 코드, 공개 URL, 채팅에 넣지 않는다.
 
-   | 작업 | Cron 표현식 | 시간 |
-   | --- | --- | --- |
-   | day-weekday | `17,47 7-18 * * 1-5` | 평일 07:17~18:47, 30분 간격 |
-   | day-morning | `13 5 * * *` | 매일 05:13 |
+### 2. Cloudflare Worker 배포
 
-5. 실패 및 자동 비활성화 이메일 알림을 활성화한다. 테스트 실행으로 HTTP 2xx 응답과 [Actions](https://github.com/1112leo/day/actions)에서 workflow_dispatch 실행 및 배포 성공을 확인하고 두 작업을 활성화한다. HTTP 성공은 실행 요청 접수만 의미한다. cron-job.org는 연속 실패가 많으면 작업을 자동 비활성화할 수 있으므로 알림을 확인한다.
+Mac 터미널에서 저장소를 내려받은 후 실행한다. Node.js와 npm이 필요하다. 이미 복제한 저장소라면 최신 main을 가져온 뒤 scheduler 디렉터리에서 실행한다.
 
-외부 스케줄러 설정 전에는 자동 갱신이 없고, push 또는 수동 실행만 가능하다. 평일 25회, 주말 1회가 예정된다. GitHub PAT 및 cron-job.org 계정은 사용자 소유로 관리한다. 위젯 스크립트와 Pages 배포 주소는 변경할 필요가 없다.
+```sh
+git clone https://github.com/1112leo/day.git
+cd day/scheduler
+npx wrangler login
+npx wrangler deploy
+npx wrangler secret put GITHUB_PAT
+```
 
-공식 문서: [cron-job.org FAQ](https://cron-job.org/en/faq/), [GitHub workflow dispatch API](https://docs.github.com/en/rest/actions/workflows#create-a-workflow-dispatch-event).
+마지막 명령의 프롬프트에 발급한 PAT를 붙여 넣는다. 공개 HTTP 경로는 사용하지 않으며, Worker는 예약 이벤트로만 GitHub를 호출한다. 기존 DNS/Pages 설정을 바꿀 필요 없다. Cloudflare Dashboard에서 작업 및 Secret을 직접 설정하려면 Workers & Pages → Worker 생성 → Edit code에 [worker.js](scheduler/worker.js)를 복사하고, Settings → Variables and Secrets에 `GITHUB_PAT`를 Secret으로 추가한 후 Cron Triggers에 아래 표현식을 추가한다. 공개 workers.dev 경로 및 preview URL은 필요 없다.
+
+### 3. 실행 일정
+
+Cloudflare Cron Triggers는 UTC 기준이다. 요일은 숫자 대신 이름을 사용해 플랫폼별 번호 차이를 피한다.
+
+| UTC Cron | 한국시간 |
+| --- | --- |
+| `17,47 22-23 * * sun-thu` | 평일 07:17~08:47 |
+| `17,47 0-9 * * mon-fri` | 평일 09:17~18:47 |
+| `13 20 * * *` | 매일 05:13 |
+
+평일 25회, 주말 1회. Free 계정의 Cron Trigger 한도는 계정당 5개이므로 남은 슬롯 3개가 필요하다. 설정 변경 전파에 시간이 걸릴 수 있다.
+
+### 4. 검증 및 운영
+
+Cloudflare의 Worker 로그 및 Cron Trigger 실행 기록과 [GitHub Actions](https://github.com/1112leo/day/actions)의 workflow_dispatch 실행·배포 결과를 함께 확인한다. HTTP 2xx는 접수 성공일 뿐 배포 성공을 보장하지 않는다. 오류는 Worker 실패로 기록하고 토큰이나 응답 본문은 로그에 남기지 않는다. GitHub API 호출 결과가 불확실할 때 중복 실행 방지를 위해 자동 재시도하지 않는다. 토큰 만료 전에 `npx wrangler secret put GITHUB_PAT`로 교체한다.
+
+외부 스케줄러가 실제 배포되기 전에는 자동 갱신이 없고 push 또는 수동 실행만 가능하다. 위젯 스크립트와 Pages 주소는 변경할 필요가 없다.
+
+공식 문서: [Cloudflare Cron Triggers](https://developers.cloudflare.com/workers/configuration/cron-triggers/), [Worker Secrets](https://developers.cloudflare.com/workers/configuration/secrets/), [GitHub workflow dispatch API](https://docs.github.com/en/rest/actions/workflows#create-a-workflow-dispatch-event).
 
 ## PWA
 
