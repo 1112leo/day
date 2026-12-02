@@ -1,8 +1,17 @@
 // Cloudflare Workers: scheduled dispatch only. No public trigger endpoint.
 const endpoint = "https://api.github.com/repos/1112leo/day/actions/workflows/pages.yml/dispatches";
 
+function shouldDispatch(scheduledTime) {
+  // KST is UTC+09:00 year-round; use the scheduled instant even if invocation is delayed.
+  const kst = new Date(scheduledTime + 9 * 60 * 60 * 1000);
+  const day = kst.getUTCDay(), hour = kst.getUTCHours(), minute = kst.getUTCMinutes();
+  return (hour === 5 && minute === 13) ||
+    (day >= 1 && day <= 5 && hour >= 7 && hour <= 18 && (minute === 17 || minute === 47));
+}
+
 export default {
   async scheduled(event, env) {
+    if (!shouldDispatch(event.scheduledTime)) return;
     if (!env.GITHUB_PAT) throw new Error("GITHUB_PAT secret is missing");
     const response = await fetch(endpoint, {
       method: "POST",
