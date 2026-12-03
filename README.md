@@ -56,6 +56,8 @@ Worker는 하루 39회 호출되지만 나머지 시각에는 즉시 종료한�
 
 Cloudflare의 Worker 로그 및 Cron Trigger 실행 기록과 [GitHub Actions](https://github.com/1112leo/day/actions)의 workflow_dispatch 실행·배포 결과를 함께 확인한다. HTTP 2xx는 접수 성공일 뿐 배포 성공을 보장하지 않는다. 오류는 Worker 실패로 기록하고 토큰이나 응답 본문은 로그에 남기지 않는다. GitHub API 호출 결과가 불확실할 때 중복 실행 방지를 위해 자동 재시도하지 않는다. 토큰 만료 전에 `npx wrangler secret put GITHUB_PAT`로 교체한다.
 
+Worker의 `fetch`는 `redirect: "manual"`을 사용하고 3xx 응답은 실패로 처리한다(PAT이 담긴 요청이 리다이렉트를 따라가 다른 호스트로 전달되지 않도록). `redirect: "error"`는 `compatibility_date`가 2026-12-22 이상이거나 `fetch_redirect_error` 플래그가 있어야 동작하며, 그렇지 않으면 요청을 보내기 전에 TypeError로 즉시 실패한다. 이 경우 Cron 실행마다 Worker가 실패하고 workflow_dispatch는 한 번도 호출되지 않는다.
+
 외부 스케줄러가 실제 배포되기 전에는 자동 갱신이 없고 push 또는 수동 실행만 가능하다. 위젯 스크립트와 Pages 주소는 변경할 필요가 없다.
 
 공식 문서: [Cloudflare Cron Triggers](https://developers.cloudflare.com/workers/configuration/cron-triggers/), [Worker Secrets](https://developers.cloudflare.com/workers/configuration/secrets/), [GitHub workflow dispatch API](https://docs.github.com/en/rest/actions/workflows#create-a-workflow-dispatch-event).
